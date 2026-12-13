@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID roll simulator viewer</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --p: #257de0;
+    --i: #f47230;
+    --d: #00b894;
+    --accent: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --ink: #efefef;
+      --ink-2: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --p: #338ced;
+      --i: #e76624;
+      --d: #00a888;
+      --accent: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  h2 { font-size: 14px; margin: 0 0 10px; }
+  .sub { color: var(--ink-2); margin: 0 0 18px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .runs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .runs button, .controls button, select {
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  .runs button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
+  }
+  .lesson { font-size: 15px; font-weight: 600; margin: 4px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink-2); font-size: 13px; }
+  .chips b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .controls input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+  .time { font-variant-numeric: tabular-nums; color: var(--ink-2); min-width: 64px; text-align: right; }
+  .readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .readout { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .readout .k { color: var(--ink-2); font-size: 12px; }
+  .readout .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bar-row { display: grid; grid-template-columns: 104px 1fr 58px; align-items: center; gap: 8px; margin: 7px 0; }
+  .bar-row .name { font-weight: 600; }
+  .bar-row .name small { display: block; font-weight: 400; color: var(--ink-2); font-size: 11px; line-height: 1.2; }
+  .bar-row .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .track { position: relative; height: 16px; border-radius: 4px; background: var(--grid); overflow: hidden; }
+  .track .zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--axis); }
+  .track .limit { position: absolute; top: 0; bottom: 0; width: 1px; border-left: 1px dashed var(--ink-2); opacity: 0.6; }
+  .track .fill { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
+  .hint { color: var(--ink-2); font-size: 12px; margin: 10px 0 0; }
+  .chart-card { margin-top: 14px; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--ink-2); font-size: 12px; margin: 0 0 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--c); margin-right: 6px; vertical-align: middle; }
+  .legend span.dashed::before { border-top-style: dashed; }
+  .tooltip {
+    position: absolute; pointer-events: none; display: none;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; }
+  th:first-child, td:first-child, th:last-child, td:last-child { text-align: left; }
+  th { color: var(--ink-2); font-weight: 600; }
+  tr.current td { font-weight: 600; }
+  .missing { padding: 24px; }
+  code { background: var(--grid); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PID roll simulator</h1>
+  <p class="sub">Pick a run, press play, and watch what each term does. Slow it down to see the details.</p>
+
+  <div id="app" hidden>
+    <div class="card">
+      <div class="runs" id="runButtons" role="group" aria-label="Runs"></div>
+      <div class="lesson" id="lesson"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Rear view</h2>
+        <canvas id="drone" width="640" height="440" aria-label="Animated drone seen from behind"></canvas>
+        <div class="controls">
+          <button id="play" aria-label="Play">Play</button>
+          <input id="scrub" type="range" min="0" max="2999" value="0" aria-label="Time">
+          <span class="time" id="time">0.000 s</span>
+          <select id="speed" aria-label="Playback speed">
+            <option value="0.05">0.05x</option>
+            <option value="0.1">0.1x</option>
+            <option value="0.25" selected>0.25x</option>
+            <option value="1">1x</option>
+          </select>
+        </div>
+        <p class="hint">Solid drone: what it's actually doing. Dashed outline: where it would be if it matched the stick perfectly. Space bar plays and pauses.</p>
+      </div>
+
+      <div class="card">
+        <h2>Right now</h2>
+        <div class="readouts">
+          <div class="readout"><div class="k">Target</div><div class="v" id="rTarget">0</div></div>
+          <div class="readout"><div class="k">Actual</div><div class="v" id="rActual">0</div></div>
+          <div class="readout"><div class="k">Error</div><div class="v" id="rError">0</div></div>
+        </div>
+        <div id="bars"></div>
+        <p class="hint">Bars show each term's push on the motors. The dashed marks are the motor limits (-1 and +1): beyond them the motors can't do more, so the output is cut off there.</p>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <h2>Roll rate (deg/s)</h2>
+      <div class="legend">
+        <span class="dashed" style="--c: var(--ink-2)">Target (stick)</span>
+        <span style="--c: var(--ink)">Actual</span>
+      </div>
+      <div class="chart" id="rateChart"></div>
+    </div>
+
+    <div class="card chart-card">
+      <h2>Motor command, split into P, I and D</h2>
+      <div class="legend">
+        <span style="--c: var(--p)">P</span>
+        <span style="--c: var(--i)">I</span>
+        <span style="--c: var(--d)">D</span>
+        <span style="--c: var(--ink)">Output (P + I + D, limited to &plusmn;1)</span>
+      </div>
+      <div class="chart" id="termChart"></div>
+    </div>
+
+    <div class="card chart-card">
+      <h2>All runs compared</h2>
+      <div style="overflow-x: auto"><table id="table"></table></div>
+      <p class="hint">Overshoot: how far past the target it went. Wobble: swinging while holding (ignore for the big flips, which are still speeding up). Hold and push error: leftover error. Swing back: how far it rolls the wrong way after the stick is released. Jitter: how much the motor command shakes (heat).</p>
+    </div>
+  </div>
+
+  <div class="card missing" id="missing" hidden>
+    <h2>No data yet</h2>
+    <p>From the <code>pid_roll_sim</code> folder, run:</p>
+    <pre><code>gcc -Wall -Wextra -Wconversion -o pid_sim.out main.c pid.c drone.c
+./pid_sim.out
+python3 make_visuals.py</code></pre>
+    <p>then reload this page.</p>
+  </div>
+</main>
+
+<script src="runs/runs.js"></script>
+<script>
+"use strict";
+
+const DATA = window.PID_DATA;
+const DT = 0.001;
+const TERM_RANGE = 1.5;
+const TERMS = [
+  { key: "p", name: "P", note: "error now", colour: "--p" },
+  { key: "i", name: "I", note: "error added up", colour: "--i" },
+  { key: "d", name: "D", note: "rate of change", colour: "--d" },
+  { key: "output", name: "Output", note: "sent to motors", colour: "--ink" },
+];
+
+if (!DATA) {
+  document.getElementById("missing").hidden = false;
+} else {
+  document.getElementById("app").hidden = false;
+  start();
+}
+
+function css(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function start() {
+  const state = { name: null, run: null, index: 0, playing: false, simTime: 0, lastFrame: 0 };
+  const canvas = document.getElementById("drone");
+  const ctx = canvas.getContext("2d");
+  const scrub = document.getElementById("scrub");
+  const playButton = document.getElementById("play");
+  const speedSelect = document.getElementById("speed");
+
+  // ---- Run buttons, gains and the comparison table
+  const buttons = document.getElementById("runButtons");
+  DATA.summary.forEach(row => {
+    const b = document.createElement("button");
+    b.textContent = row.name;
+    b.addEventListener("click", () => selectRun(row.name));
+    buttons.appendChild(b);
+  });
+  buildTable();
+
+  // ---- Bars
+  const bars = document.getElementById("bars");
+  const barEls = {};
+  for (const t of TERMS) {
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    row.innerHTML =
+      `<div class="name">${t.name}<small>${t.note}</small></div>
+       <div class="track"><div class="zero"></div>
+         <div class="limit" style="left:${50 + 50 / TERM_RANGE}%"></div>
+         <div class="limit" style="left:${50 - 50 / TERM_RANGE}%"></div>
+         <div class="fill"></div></div>
+       <div class="num"></div>`;
+    bars.appendChild(row);
+    barEls[t.key] = { fill: row.querySelector(".fill"), num: row.querySelector(".num"), colour: t.colour };
+  }
+
+  // ---- Charts
+  const rateChart = makeChart(document.getElementById("rateChart"), 200);
+  const termChart = makeChart(document.getElementById("termChart"), 200);
+
+  // ---- Controls
+  playButton.addEventListener("click", togglePlay);
+  scrub.addEventListener("input", () => seek(Number(scrub.value)));
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
+      e.preventDefault();
+      togglePlay();
+    }
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => selectRun(state.name));
+
+  // A link like viewer.html#run=7_windup&t=1.3 opens a run at a moment.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const startRun = DATA.runs[hash.get("run")] ? hash.get("run") : DATA.summary[0].name;
+  selectRun(startRun);
+  if (hash.get("t")) seek(Math.min(Math.round(Number(hash.get("t")) / DT), state.run.time.length - 1));
+  requestAnimationFrame(frame);
+
+  function selectRun(name) {
+    const row = DATA.summary.find(r => r.name === name);
+    const raw = DATA.runs[name];
+    // Angles: add up rate x dt, the same way the gyro rate becomes an angle.
+    const angle = new Float32Array(raw.time.length);
+    const targetAngle = new Float32Array(raw.time.length);
+    for (let k = 1; k < raw.time.length; k++) {
+      angle[k] = angle[k - 1] + raw.true_rate[k] * DT;
+      targetAngle[k] = targetAngle[k - 1] + raw.setpoint[k] * DT;
+    }
+    state.name = name;
+    state.run = { ...raw, angle, targetAngle, row };
+    scrub.max = raw.time.length - 1;
+
+    for (const b of buttons.children) b.setAttribute("aria-pressed", String(b.textContent === name));
+    document.getElementById("lesson").textContent = row.lesson;
+    const g = (label, v) => `<span>${label} <b>${v}</b></span>`;
+    document.getElementById("chips").innerHTML =
+      g("kP", row.kP) + g("kI", row.kI) + g("kD", row.kD) +
+      g("I limit", Number(row.iLimit) ? row.iLimit : "none") +
+      g("D filter", Number(row.dCutoffHz) ? row.dCutoffHz + " Hz" : "off") +
+      g("Stick asks for", Number(row.step) + " deg/s");
+    for (const tr of document.querySelectorAll("#table tbody tr")) {
+      tr.classList.toggle("current", tr.dataset.name === name);
+    }
+
+    drawRateChart();
+    drawTermChart();
+    seek(Math.min(state.index, raw.time.length - 1));
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    if (state.playing && state.index >= state.run.time.length - 1) seek(0);
+    playButton.textContent = state.playing ? "Pause" : "Play";
+    playButton.setAttribute("aria-label", playButton.textContent);
+    state.lastFrame = performance.now();
+  }
+
+  function seek(index) {
+    state.index = index;
+    state.simTime = index * DT;
+    render();
+  }
+
+  function frame(now) {
+    if (state.playing) {
+      // The frame time can be slightly EARLIER than the time saved when Play
+      // was clicked, so elapsed is clamped at 0. Without that it goes
+      // negative, the index goes negative, and reading the array fails.
+      const elapsed = Math.max(0, Math.min((now - state.lastFrame) / 1000, 0.1));
+      state.simTime += elapsed * Number(speedSelect.value);
+      const last = state.run.time.length - 1;
+      state.index = Math.max(0, Math.min(Math.floor(state.simTime / DT), last));
+      if (state.index === last) togglePlay();
+      render();
+    }
+    state.lastFrame = now;
+    requestAnimationFrame(frame);
+  }
+
+  function render() {
+    const r = state.run, k = state.index;
+    scrub.value = k;
+    document.getElementById("time").textContent = r.time[k].toFixed(3) + " s";
+    const target = r.setpoint[k], actual = r.true_rate[k];
+    document.getElementById("rTarget").textContent = target.toFixed(0);
+    document.getElementById("rActual").textContent = actual.toFixed(0);
+    document.getElementById("rError").textContent = (target - actual).toFixed(0);
+
+    for (const t of TERMS) {
+      const v = r[t.key][k];
+      const shown = Math.max(-TERM_RANGE, Math.min(TERM_RANGE, v));
+      const half = Math.abs(shown) / TERM_RANGE * 50;
+      const el = barEls[t.key];
+      el.fill.style.left = (shown >= 0 ? 50 : 50 - half) + "%";
+      el.fill.style.width = half + "%";
+      el.fill.style.background = css(el.colour);
+      el.num.textContent = (v >= 0 ? "+" : "") + v.toFixed(2);
+    }
+
+    drawDrone(r, k);
+    rateChart.setPlayhead(r.time[k]);
+    termChart.setPlayhead(r.time[k]);
+  }
+
+  // ---- Drone drawing (rear view)
+  function drawDrone(r, k) {
+    const w = canvas.width, h = canvas.height;
+    const cx = w / 2, cy = h / 2 + 10;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = css("--page");
+    ctx.fillRect(0, 0, w, h);
+
+    // Horizon
+    ctx.strokeStyle = css("--axis");
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy);
+    ctx.stroke();
+
+    const rad = deg => deg * Math.PI / 180;
+    // Positive roll = right side down = clockwise on screen.
+    drawQuad(rad(r.targetAngle[k]), { ghost: true });
+    const motor = r.motor[k];
+    // Hover at half throttle; roll command speeds one side up, slows the other.
+    const left = clamp01(0.5 + motor / 2), right = clamp01(0.5 - motor / 2);
+    drawQuad(rad(r.angle[k]), { left, right, time: r.time[k] });
+
+    // Push arrow when the disturbance is on
+    if (r.disturbance[k] !== 0) {
+      ctx.fillStyle = css("--ink-2");
+      ctx.font = "600 15px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("outside push", 22, 40);
+      ctx.strokeStyle = css("--ink-2");
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 175, rad(-140), rad(-110));
+      ctx.stroke();
+      const a = rad(-140);
+      // The push rolls the drone left (anticlockwise), so the arrow points that way.
+      arrowHead(cx + 175 * Math.cos(a), cy + 175 * Math.sin(a), a);
+    }
+
+    // Angle readout
+    const wrapped = ((r.angle[k] % 360) + 540) % 360 - 180;
+    ctx.fillStyle = css("--ink-2");
+    ctx.font = "13px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`roll angle ${wrapped.toFixed(0)}°  (${(r.angle[k] / 360).toFixed(2)} turns)`, w - 22, h - 20);
+    ctx.textAlign = "left";
+    ctx.fillText(`left motor ${(left * 100).toFixed(0)}%   right motor ${(right * 100).toFixed(0)}%`, 22, h - 20);
+
+    function drawQuad(angle, opts) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      const ink = css("--ink");
+      if (opts.ghost) {
+        ctx.strokeStyle = css("--ink-2");
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-40, -14, 80, 28);
+        ctx.beginPath(); ctx.moveTo(-150, 0); ctx.lineTo(-40, 0); ctx.moveTo(40, 0); ctx.lineTo(150, 0); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        return;
+      }
+      // Arms and body
+      ctx.fillStyle = ink;
+      ctx.fillRect(-150, -4, 300, 8);
+      roundRect(-42, -16, 84, 32, 6);
+      ctx.fill();
+      // Camera dot to show which way is up
+      ctx.fillStyle = css("--surface");
+      ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+      // Motors with thrust bars and props
+      for (const [x, thrust] of [[-140, opts.left], [140, opts.right]]) {
+        ctx.fillStyle = ink;
+        ctx.fillRect(x - 9, -22, 18, 18);
+        const propWidth = 50 + 10 * Math.sin(opts.time * (40 + 80 * thrust));
+        ctx.fillStyle = css("--axis");
+        ctx.fillRect(x - propWidth, -27, propWidth * 2, 4);
+        // Thrust arrow (upwards from the motor, length = thrust)
+        ctx.strokeStyle = css("--accent");
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x, -32); ctx.lineTo(x, -32 - thrust * 90); ctx.stroke();
+        ctx.fillStyle = css("--accent");
+        ctx.beginPath();
+        ctx.moveTo(x - 7, -32 - thrust * 90);
+        ctx.lineTo(x + 7, -32 - thrust * 90);
+        ctx.lineTo(x, -44 - thrust * 90);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function roundRect(x, y, w2, h2, r2) {
+      ctx.beginPath();
+      ctx.moveTo(x + r2, y);
+      ctx.arcTo(x + w2, y, x + w2, y + h2, r2);
+      ctx.arcTo(x + w2, y + h2, x, y + h2, r2);
+      ctx.arcTo(x, y + h2, x, y, r2);
+      ctx.arcTo(x, y, x + w2, y, r2);
+      ctx.closePath();
+    }
+
+    function arrowHead(x, y, dir) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(dir);
+      ctx.fillStyle = css("--ink-2");
+      ctx.beginPath();
+      ctx.moveTo(0, -9); ctx.lineTo(8, 5); ctx.lineTo(-8, 5);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // ---- Charts (plain SVG)
+  function makeChart(container, height) {
+    const W = 1060, H = height, L = 52, R = 16, T = 10, B = 26;
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    container.appendChild(svg);
+    const tooltip = document.createElement("div");
+    tooltip.className = "tooltip";
+    container.appendChild(tooltip);
+
+    const chart = {
+      W, H, L, R, T, B, svg, tooltip, series: [], low: 0, high: 1, tMax: 3,
+      x: t => L + t / chart.tMax * (W - L - R),
+      y: v => T + (chart.high - Math.max(chart.low, Math.min(chart.high, v))) / (chart.high - chart.low) * (H - T - B),
+      setPlayhead(t) {
+        if (chart.playhead) chart.playhead.setAttribute("x1", chart.x(t)), chart.playhead.setAttribute("x2", chart.x(t));
+      },
+    };
+
+    // Hover: crosshair + tooltip. Click to jump there.
+    const toTime = evt => {
+      const box = svg.getBoundingClientRect();
+      const px = (evt.clientX - box.left) / box.width * W;
+      return Math.max(0, Math.min(chart.tMax, (px - L) / (W - L - R) * chart.tMax));
+    };
+    svg.addEventListener("mousemove", evt => {
+      const t = toTime(evt);
+      const k = Math.round(t / DT);
+      const r = state.run;
+      chart.cross.setAttribute("x1", chart.x(t));
+      chart.cross.setAttribute("x2", chart.x(t));
+      chart.cross.style.display = "";
+      tooltip.innerHTML = `<b>${t.toFixed(3)} s</b><br>` +
+        chart.series.map(s => `${s.name}: ${r[s.key][k].toFixed(s.digits)}`).join("<br>");
+      const box = svg.getBoundingClientRect();
+      const left = evt.clientX - box.left;
+      tooltip.style.display = "block";
+      tooltip.style.left = (left > box.width - 170 ? left - 160 : left + 14) + "px";
+      tooltip.style.top = "8px";
+    });
+    svg.addEventListener("mouseleave", () => {
+      tooltip.style.display = "none";
+      chart.cross.style.display = "none";
+    });
+    svg.addEventListener("click", evt => seek(Math.round(toTime(evt) / DT)));
+    return chart;
+  }
+
+  function drawChart(chart, low, high, tickValues, series, events) {
+    const ns = "http://www.w3.org/2000/svg";
+    const r = state.run;
+    chart.svg.textContent = "";
+    chart.low = low; chart.high = high; chart.tMax = r.time[r.time.length - 1];
+    chart.series = series;
+    const add = (tag, attrs) => {
+      const el = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      chart.svg.appendChild(el);
+      return el;
+    };
+    const { W, H, L, R, T, B, x, y } = chart;
+
+    for (const v of tickValues) {
+      add("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: css(v === 0 ? "--axis" : "--grid") });
+      const label = add("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: css("--ink-2") });
+      label.textContent = v;
+    }
+    for (let t = 0; t <= chart.tMax + 1e-6; t += 0.5) {
+      const label = add("text", { x: x(t), y: H - 6, "text-anchor": "middle", "font-size": 11, fill: css("--ink-2") });
+      label.textContent = t + (t === 0 ? " s" : "");
+    }
+    for (const [t, name] of events) {
+      add("line", { x1: x(t), x2: x(t), y1: T, y2: H - B, stroke: css("--grid"), "stroke-dasharray": "3 3" });
+      const label = add("text", { x: x(t) + 4, y: T + 11, "font-size": 10, fill: css("--ink-2") });
+      label.textContent = name;
+    }
+    // One point per ~1.5 px keeps the chart light without hiding noise.
+    const every = Math.max(1, Math.floor(r.time.length / 700));
+    for (const s of series) {
+      let d = "";
+      for (let k = 0; k < r.time.length; k += every) {
+        d += (k ? "L" : "M") + x(r.time[k]).toFixed(1) + "," + y(r[s.key][k]).toFixed(1);
+      }
+      add("path", {
+        d, fill: "none", stroke: css(s.colour), "stroke-width": s.width || 1.5,
+        "stroke-linejoin": "round", "stroke-dasharray": s.dash || "",
+      });
+    }
+    chart.cross = add("line", { x1: 0, x2: 0, y1: T, y2: H - B, stroke: css("--ink-2"), "stroke-width": 1 });
+    chart.cross.style.display = "none";
+    chart.playhead = add("line", { x1: L, x2: L, y1: T, y2: H - B, stroke: css("--accent"), "stroke-width": 2 });
+  }
+
+  function drawRateChart() {
+    const r = state.run;
+    let low = Math.min(...r.true_rate, ...r.setpoint), high = Math.max(...r.true_rate, ...r.setpoint);
+    const step = niceStep((high - low) / 5);
+    low = Math.floor((low - step * 0.2) / step) * step;
+    high = Math.ceil((high + step * 0.2) / step) * step;
+    const ticks = [];
+    for (let v = low; v <= high + 1e-9; v += step) ticks.push(Math.round(v));
+    drawChart(rateChart, low, high, ticks, [
+      { key: "setpoint", name: "Target", colour: "--ink-2", dash: "5 4", digits: 0 },
+      { key: "true_rate", name: "Actual", colour: "--ink", digits: 1 },
+    ], [[0.2, "stick in"], [1.2, "stick out"], [2.0, "push starts"]]);
+  }
+
+  function drawTermChart() {
+    drawChart(termChart, -TERM_RANGE, TERM_RANGE, [-1.5, -1, -0.5, 0, 0.5, 1, 1.5], [
+      { key: "p", name: "P", colour: "--p", digits: 3 },
+      { key: "i", name: "I", colour: "--i", digits: 3 },
+      { key: "d", name: "D", colour: "--d", digits: 3 },
+      { key: "output", name: "Output", colour: "--ink", width: 2, digits: 3 },
+    ], []);
+  }
+
+  function buildTable() {
+    const cols = [
+      ["name", "Run"], ["overshoot", "Overshoot %"], ["wobble", "Wobble"], ["hold_error", "Hold error"],
+      ["swing_back", "Swing back"], ["push_error", "Push error"], ["jitter", "Jitter"], ["lesson", "What it shows"],
+    ];
+    const table = document.getElementById("table");
+    table.innerHTML = "<thead><tr>" + cols.map(c => `<th>${c[1]}</th>`).join("") + "</tr></thead>";
+    const body = document.createElement("tbody");
+    for (const row of DATA.summary) {
+      const tr = document.createElement("tr");
+      tr.dataset.name = row.name;
+      tr.innerHTML = cols.map(c => `<td>${c[0] === "name" || c[0] === "lesson" ? row[c[0]] : Number(row[c[0]]).toFixed(1)}</td>`).join("");
+      tr.style.cursor = "pointer";
+      tr.addEventListener("click", () => selectRun(row.name));
+      body.appendChild(tr);
+    }
+    table.appendChild(body);
+  }
+}
+
+function niceStep(raw) {
+  const power = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 5, 10]) if (power * m >= raw) return power * m;
+  return power * 10;
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+</script>
+</body>
+</html>
