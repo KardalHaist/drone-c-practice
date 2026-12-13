@@ -19,7 +19,7 @@ I'm an EE student learning C with a drone/flight-controller focus. Treat this re
 ## Progress
 - Lesson 1 done: variables, types, printf, integer division, casting.
 - Lesson 2 done: if/else chains, battery cell-voltage status checker.
-- Lesson 3 next: loops and arrays (check all 4 cells of a 4S pack).
+- Lesson 3 done: loops and arrays (check all 4 cells of a 4S pack).
 - Plan: fundamentals, then 6 projects in order: battery monitor, flag byte,
   motor mixer, low-pass filter, PID loop, CRSF parser.
   Projects 4-6 may be AI-assisted: I write spec and tests, AI writes code, I review.
