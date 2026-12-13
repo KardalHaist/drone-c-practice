@@ -24,6 +24,7 @@ I'm an EE student learning C with a drone/flight-controller focus. Treat this re
 - Lesson 3 done: loops and arrays (check all 4 cells of a 4S pack).
 - Lesson 4 done: functions, return values, pass by value vs. arrays.
 - Lesson 5 done: structs, pointers, const (last const question skipped, explained in code).
+- Lesson 6 done: bit flags, bit operators, uint8_t/uint16_t, joining bytes (written by AI, no Q&A).
 - Plan: fundamentals, then 6 projects in order: battery monitor, flag byte,
   motor mixer, low-pass filter, PID loop, CRSF parser.
   Projects 4-6 may be AI-assisted: I write spec and tests, AI writes code, I review.
