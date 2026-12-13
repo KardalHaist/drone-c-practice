@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="354" viewBox="0 0 760 354" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<style>.h{font-size:15px;font-weight:600;fill:#191919}.t{font-size:13px;font-weight:600;fill:#191919}.u{font-weight:400;fill:#666666}.k{font-size:11px;fill:#666666;font-variant-numeric:tabular-nums}.e{font-size:10px;fill:#666666}.l{font-size:11px;fill:#191919}.n{font-size:11px;fill:#666666}</style>
+<rect width="760" height="354" fill="#ffffff"/>
+<text x="56" y="24" class="h">Rates curve (acro and horizon)</text>
+<text x="56" y="42" class="n">Expo makes the middle of the stick gentle for fine control, while full stick still reaches 670 deg/s.</text>
+<text x="56" y="74" class="t">Target roll rate<tspan class="u"> (deg/s) for each stick position</tspan></text>
+<line x1="56" x2="684" y1="304.0" y2="304.0" stroke="#e7e7e7"/>
+<text x="48" y="308.0" class="k" text-anchor="end">-800</text>
+<line x1="56" x2="684" y1="249.0" y2="249.0" stroke="#e7e7e7"/>
+<text x="48" y="253.0" class="k" text-anchor="end">-400</text>
+<line x1="56" x2="684" y1="194.0" y2="194.0" stroke="#c2c2c2"/>
+<text x="48" y="198.0" class="k" text-anchor="end">0</text>
+<line x1="56" x2="684" y1="139.0" y2="139.0" stroke="#e7e7e7"/>
+<text x="48" y="143.0" class="k" text-anchor="end">400</text>
+<line x1="56" x2="684" y1="84.0" y2="84.0" stroke="#e7e7e7"/>
+<text x="48" y="88.0" class="k" text-anchor="end">800</text>
+<polyline points="56.0,286.1 68.6,282.4 81.1,278.8 93.7,275.1 106.2,271.4 118.8,267.7 131.4,264.0 143.9,260.3 156.5,256.6 169.0,253.0 181.6,249.3 194.2,245.6 206.7,241.9 219.3,238.2 231.8,234.5 244.4,230.8 257.0,227.2 269.5,223.5 282.1,219.8 294.6,216.1 307.2,212.4 319.8,208.7 332.3,205.1 344.9,201.4 357.4,197.7 370.0,194.0 382.6,190.3 395.1,186.6 407.7,182.9 420.2,179.3 432.8,175.6 445.4,171.9 457.9,168.2 470.5,164.5 483.0,160.8 495.6,157.2 508.2,153.5 520.7,149.8 533.3,146.1 545.8,142.4 558.4,138.7 571.0,135.0 583.5,131.4 596.1,127.7 608.6,124.0 621.2,120.3 633.8,116.6 646.3,112.9 658.9,109.2 671.4,105.6 684.0,101.9" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<polyline points="56.0,286.1 68.6,279.0 81.1,272.2 93.7,265.9 106.2,260.0 118.8,254.4 131.4,249.2 143.9,244.4 156.5,239.8 169.0,235.6 181.6,231.6 194.2,227.9 206.7,224.4 219.3,221.2 231.8,218.2 244.4,215.4 257.0,212.7 269.5,210.2 282.1,207.9 294.6,205.7 307.2,203.6 319.8,201.6 332.3,199.6 344.9,197.7 357.4,195.8 370.0,194.0 382.6,192.2 395.1,190.3 407.7,188.4 420.2,186.4 432.8,184.4 445.4,182.3 457.9,180.1 470.5,177.8 483.0,175.3 495.6,172.6 508.2,169.8 520.7,166.8 533.3,163.6 545.8,160.1 558.4,156.4 571.0,152.4 583.5,148.2 596.1,143.6 608.6,138.8 621.2,133.6 633.8,128.0 646.3,122.1 658.9,115.8 671.4,109.0 684.0,101.9" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<text x="690" y="105.9" class="l">expo 0.5</text>
+<text x="690" y="118.9" class="l">no expo</text>
+<text x="56.0" y="322" class="k" text-anchor="middle">-1</text>
+<text x="213.0" y="322" class="k" text-anchor="middle">-0.5</text>
+<text x="370.0" y="322" class="k" text-anchor="middle">0</text>
+<text x="527.0" y="322" class="k" text-anchor="middle">0.5</text>
+<text x="684.0" y="322" class="k" text-anchor="middle">1</text>
+<text x="56" y="346" class="n">Stick position (-1 full left, +1 full right)</text></svg>
