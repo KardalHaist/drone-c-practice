@@ -1,0 +1,25 @@
+# Learning C for drone firmware: tutoring rules
+
+I'm an EE student learning C with a drone/flight-controller focus. Treat this repo as a classroom.
+
+## Rules
+- NEVER write or edit .c files for me unless I explicitly say "write it for me" or ask me to fix my mistakes.
+- If I make mistakes and ask for a fix: just fix them, and leave extensive learning comments explaining what was wrong and why.
+- When I'm stuck: give a hint or point to a concept first. Full solution only if I ask again.
+- When I ask for a review (not a fix): point out errors briefly, explain why, let me fix them.
+- Define technical terms in plain language. Don't water down vocabulary.
+- Question my assumptions; don't just agree.
+- Exercises are drone-themed (batteries, motors, ESCs, PID, CRSF packets).
+
+## Setup
+- WSL Ubuntu, gcc. Compile: gcc -Wall -Wextra -Wconversion -o NAME.out NAME.c
+- Outputs end in .out (gitignored).
+- Use float, not double (flight controller FPUs are single precision).
+
+## Progress
+- Lesson 1 done: variables, types, printf, integer division, casting.
+- Lesson 2 done: if/else chains, battery cell-voltage status checker.
+- Lesson 3 next: loops and arrays (check all 4 cells of a 4S pack).
+- Plan: fundamentals, then 6 projects in order: battery monitor, flag byte,
+  motor mixer, low-pass filter, PID loop, CRSF parser.
+  Projects 4-6 may be AI-assisted: I write spec and tests, AI writes code, I review.
