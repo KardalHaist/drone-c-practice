@@ -1,0 +1,14 @@
+# drone-c-practice
+
+C practice with Claude Code on WSL Ubuntu, using drone-themed exercises.
+
+In order:
+
+1. [pack_math](pack_math)
+2. [cell_status](cell_status)
+3. [cell_scanner](cell_scanner)
+4. [voltage_sag](voltage_sag)
+5. [battery_struct](battery_struct)
+6. [status_flags](status_flags)
+
+Each folder has its own README with compile instructions.
