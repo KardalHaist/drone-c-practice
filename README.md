@@ -1,8 +1,7 @@
 # drone-c-practice
 
-C practice with Claude Code on WSL Ubuntu, using drone-themed exercises.
-
-In order:
+Grinding C practice with Claude Code on WSL Ubuntu, using drone-themed exercises.
+In order (Sort of) and just used for warmups before bigger projects etc. 
 
 1. [pack_math](pack_math)
 2. [cell_status](cell_status)
